@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CS:GO Server Tracker — Savage & FireGames</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>CS:GO Server Tracker</h1>
+        <div class="subtitle">Minimal browser for Savage &amp; FireGames</div>
+      </div>
+      <button class="refresh-btn" id="refreshBtn" onclick="fetchServers()">Refresh</button>
+    </header>
+
+    <div class="controls">
+      <div class="filter-group" id="networkFilters">
+        <button class="chip active" data-val="all">All Networks</button>
+        <button class="chip" data-val="savage">Savage</button>
+        <button class="chip" data-val="firegames">FireGames</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="filter-group" id="modeFilters">
+        <button class="chip active" data-val="all">All Modes</button>
+        <button class="chip" data-val="DM">DM</button>
+        <button class="chip" data-val="5v5">5v5</button>
+        <button class="chip" data-val="Retake">Retake</button>
+        <button class="chip" data-val="Arena">Arena</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <label class="toggle">
+        <input type="checkbox" id="emptyOnly" /> Empty only
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="nonFpsOnly" /> Non-FPS only
+      </label>
+      <label class="toggle">
+        <input type="checkbox" id="hideOffline" /> Hide offline
+      </label>
+    </div>
+
+    <div class="controls search-bar">
+      <input
+        type="text"
+        id="searchInput"
+        class="text-input"
+        placeholder="Search by server name or map (e.g. mirage, #7, mix)..."
+      />
+    <div class="range-group">
+     <span class="range-label">Players:</span>
+     <input
+       type="number"  
+      id="minPlayers"
+      class="range-input"
+      min="0"
+      max="64"
+      placeholder="Min"
+     />
+     <span class="range-sep">–</span>
+     <input
+      type="number"
+      id="maxPlayers"
+      class="range-input"
+      min="0"
+      max="64"
+      placeholder="Max"
+     />
+</div>
+
+      <select id="sortSelect" class="select-input">
+        <option value="players-desc">Sort: Most players</option>
+        <option value="players-asc">Sort: Fewest players</option>
+        <option value="ping-asc">Sort: Lowest ping</option>
+        <option value="name-asc">Sort: Name (A–Z)</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="sortable" data-sort="name">Server</th>
+            <th>Network</th>
+            <th>Mode</th>
+            <th class="sortable" data-sort="map">Map</th>
+            <th class="sortable" data-sort="players">Players</th>
+            <th class="sortable" data-sort="ping">Ping</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="serverBody">
+          <tr><td colspan="7" class="empty-state">Loading servers...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="meta">
+      <span id="countText">0 servers shown</span>
+      <span id="updatedText">Waiting for first update...</span>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
