@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const dns = require('dns').promises;
 const { GameDig } = require('gamedig');
 
 const app = express();
@@ -31,6 +32,14 @@ const SERVERS = [
 ];
 
 async function queryServer(srv) {
+  let resolvedIp = srv.ip;
+  try {
+    const { address } = await dns.lookup(srv.ip);
+    resolvedIp = address;
+  } catch {}
+
+  const resolvedAddr = `${resolvedIp}:${srv.port}`;
+
   try {
     const state = await GameDig.query({
       type: 'csgo',
@@ -40,7 +49,6 @@ async function queryServer(srv) {
     });
 
     const isFpsMap = Boolean(srv.fps) || /fps/i.test(state.map);
-    const resolvedAddr = state.connect || `${srv.ip}:${srv.port}`;
 
     return {
       id: srv.id,
@@ -70,8 +78,8 @@ async function queryServer(srv) {
       online: false,
       isEmpty: false,
       isNonFps: false,
-      connect: `connect ${srv.ip}:${srv.port}`,
-      steamUrl: `steam://connect/${srv.ip}:${srv.port}`,
+      connect: `connect ${resolvedAddr}`,
+      steamUrl: `steam://connect/${resolvedAddr}`,
     };
   }
 }
