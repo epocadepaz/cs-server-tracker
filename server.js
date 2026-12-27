@@ -5,11 +5,8 @@ const { GameDig } = require('gamedig');
 
 const app = express();
 app.use(cors());
-
-// Serve your index.html and any static files directly
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Replace these with the actual IP:Port list for Savage & FireGames
 const SERVERS = [
   // Arena & Retake
   { id: 'savage-arena-1', network: 'savage', mode: 'Arena', ip: 'ip.savagepro.com.br', port: 27002, fps: false },
@@ -33,69 +30,66 @@ const SERVERS = [
   { id: 'savage-mix-15', network: 'savage', mode: '5v5', ip: 'ip.savagepro.com.br', port: 27033, fps: false }
 ];
 
-let cache = { timestamp: 0, data: [] };
-const CACHE_TTL = 15000; // 15 seconds
-
 async function queryServer(srv) {
   try {
     const state = await GameDig.query({
       type: 'csgo',
       host: srv.ip,
       port: srv.port,
-      attemptTimeout: 2000
+      socketTimeout: 2500,
     });
 
     const isFpsMap = Boolean(srv.fps) || /fps/i.test(state.map);
+    const resolvedAddr = state.connect || `${srv.ip}:${srv.port}`;
 
     return {
-      ...srv,
-      online: true,
+      id: srv.id,
+      network: srv.network,
+      mode: srv.mode,
       name: state.name,
       map: state.map,
-      players: state.numplayers,
+      players: state.players.length,
       maxPlayers: state.maxplayers,
       ping: state.ping,
-      isEmpty: state.numplayers === 0,
+      online: true,
+      isEmpty: state.players.length === 0,
       isNonFps: !isFpsMap,
-      connect: `connect ${srv.ip}:${srv.port}`,
-      steamUrl: `steam://connect/${srv.ip}:${srv.port}`
+      connect: `connect ${resolvedAddr}`,
+      steamUrl: `steam://connect/${resolvedAddr}`,
     };
-  } catch {
+  } catch (err) {
     return {
-      ...srv,
-      online: false,
+      id: srv.id,
+      network: srv.network,
+      mode: srv.mode,
       name: `${srv.network.toUpperCase()} (${srv.mode})`,
       map: 'Offline',
       players: 0,
       maxPlayers: 0,
       ping: 0,
+      online: false,
       isEmpty: false,
       isNonFps: false,
       connect: `connect ${srv.ip}:${srv.port}`,
-      steamUrl: `steam://connect/${srv.ip}:${srv.port}`
+      steamUrl: `steam://connect/${srv.ip}:${srv.port}`,
     };
   }
 }
 
-// Lightweight route for UptimeRobot to keep Render awake without spamming game servers
-app.get('/health', (req, res) => {
-  res.status(200).send('ok');
-});
-
 app.get('/api/servers', async (req, res) => {
-  const now = Date.now();
-  if (now - cache.timestamp > CACHE_TTL) {
-    const results = await Promise.all(SERVERS.map(queryServer));
-    cache = { timestamp: now, data: results };
-  }
-  res.json(cache.data);
+  const results = await Promise.all(SERVERS.map(queryServer));
+  res.json(results);
 });
 
-// Fallback to index.html for the root route
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
+
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Render injects the PORT environment variable automatically
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Tracker running on port ${PORT}`));
+app.listen(PORT, () => {
+  console.log(`Tracker running on port ${PORT}`);
+});
